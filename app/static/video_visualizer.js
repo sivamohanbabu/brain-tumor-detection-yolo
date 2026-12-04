@@ -460,7 +460,7 @@
 
     ctx.fillStyle = "#fbbf24";
     ctx.font = "12.5px Inter, sans-serif";
-    ctx.fillText("Blurry glioma margins modeled softly across bins 4 & 5", W * 0.585, 422);
+    ctx.fillText(`Blurry ${tumorKey} margins modeled softly across bins 4 & 5`, W * 0.585, 422);
     ctx.fillStyle = "#cbd5e1";
     ctx.fillText("L_total = 7.5·L_CIoU + 1.5·L_DFL + 0.5·L_BCE", W * 0.585, 452);
   }
