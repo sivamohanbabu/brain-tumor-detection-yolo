@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brain Tumor MRI Detection — YOLO + XAI Studio</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      display: grid; place-items: center; font-weight: 800; color: #0f172a;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+    .nav-tabs { display: flex; gap: 0.5rem; }
+    .tab-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active, .tab-btn:hover {
+      background: rgba(56, 189, 248, 0.15); color: var(--cyan); border-color: var(--cyan);
+    }
+    .status-pill {
+      font-size: 0.78rem; padding: 0.35rem 0.75rem; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.15); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    main { max-width: 1360px; margin: 0 auto; padding: 1.75rem 1.5rem 3rem; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 370px 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .card h2 { font-size: 1rem; margin-bottom: 0.85rem; color: var(--cyan); display: flex; align-items: center; gap: 0.5rem; }
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 1.6rem 1rem;
+      text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+    .dropzone p { font-size: 0.9rem; color: var(--muted); margin-top: 0.35rem; }
+    .controls { margin-top: 1.15rem; display: flex; flex-direction: column; gap: 0.9rem; }
+    .control-row { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.86rem; }
+    .control-header { display: flex; justify-content: space-between; color: var(--muted); }
+    .control-header strong { color: var(--text); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.88rem; color: var(--text); padding: 0.45rem 0.65rem;
+      background: rgba(15, 23, 42, 0.45); border-radius: 8px; border: 1px solid var(--border);
+    }
+    .btn-primary {
+      width: 100%; padding: 0.78rem 1rem; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      color: #0f172a; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+      margin-top: 0.5rem; transition: opacity 0.15s;
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sample-list { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem; }
+    .sample-btn {
+      font-size: 0.76rem; padding: 0.35rem 0.65rem; border-radius: 7px;
+      background: rgba(15, 23, 42, 0.75); color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35); cursor: pointer;
+    }
+    .sample-btn:hover { background: rgba(56, 189, 248, 0.15); }
+    .visual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .img-frame {
+      background: #090d16; border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .img-frame-head {
+      padding: 0.55rem 0.85rem; font-size: 0.82rem; font-weight: 600;
+      border-bottom: 1px solid var(--border); color: var(--muted); display: flex; justify-content: space-between;
+    }
+    .img-frame img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; display: block; background: #050811; }
+    .placeholder {
+      aspect-ratio: 1 / 1; display: grid; place-items: center; color: var(--muted);
+      font-size: 0.88rem; padding: 1.5rem; text-align: center;
+    }
+    .metrics-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem; margin: 1rem 0;
+    }
+    .metric-box {
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.75rem 0.9rem;
+    }
+    .metric-box .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-box .val { font-size: 1.25rem; font-weight: 700; margin-top: 0.15rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: 600; font-size: 0.78rem;
+    }
+    .badge-pos { background: rgba(251, 113, 133, 0.18); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.4); }
+    .badge-neg { background: rgba(52, 211, 153, 0.18); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .disclaimer {
+      margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 10px;
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--amber); font-size: 0.83rem;
+    }
+    .theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.25rem; }
+    .theory-card img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 0.75rem; }
+    .theory-card p { font-size: 0.88rem; color: var(--muted); margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">BT</div>
+      <div>
+        <h1>Brain Tumor MRI Detection — YOLO + XAI Studio</h1>
+        <p>Single-Shot Localization, CLAHE Preprocessing &amp; Saliency Explainability</p>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('detect', this)">Live MRI Detection</button>
+      <button class="tab-btn" onclick="switchTab('theory', this)">Theory &amp; Visual Diagrams</button>
+      <button class="tab-btn" onclick="switchTab('papers', this)">Research Papers</button>
+    </div>
+    <div id="health-pill" class="status-pill">Checking model...</div>
+  </header>
+
+  <main>
+    <!-- TAB 1: LIVE DETECTION -->
+    <section id="tab-detect" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Upload Brain MRI Slice</h2>
+          <div id="dropzone" class="dropzone">
+            <div style="font-size:1.75rem;">🧠</div>
+            <strong id="file-label">Drop MRI scan here or click to browse</strong>
+            <p>Supports PNG, JPG, JPEG slices (grayscale or RGB)</p>
+            <input id="file-input" type="file" accept="image/*" hidden />
+          </div>
+
+          <div id="samples-wrap" style="margin-top:0.9rem; display:none;">
+            <div style="font-size:0.78rem; color:var(--muted);">Quick-load dataset test slices:</div>
+            <div id="sample-list" class="sample-list"></div>
+          </div>
+
+          <div class="controls">
+            <div class="control-row">
+              <div class="control-header">
+                <span>Confidence Threshold</span>
+                <strong id="conf-val">0.15</strong>
+              </div>
+              <input id="conf-slider" type="range" min="0.05" max="0.90" step="0.05" value="0.15" />
+            </div>
+
+            <label class="toggle-row">
+              <span>CLAHE Contrast Enhancement</span>
+              <input id="clahe-toggle" type="checkbox" checked />
+            </label>
+
+            <button id="run-btn" class="btn-primary" disabled>Analyze MRI Scan</button>
+          </div>
+
+          <div class="disclaimer">
+            <strong>Clinical Disclaimer:</strong> Research &amp; decision-support interface only. All automated bounding boxes must be verified by a qualified radiologist.
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Detection Results &amp; XAI Saliency</h2>
+          <div class="visual-grid">
+            <div class="img-frame">
+              <div class="img-frame-head">
+                <span>YOLO Bounding Boxes (Preprocessed MRI)</span>
+                <span id="preproc-tag" style="color:var(--cyan);">640×640</span>
+              </div>
+              <div id="det-placeholder" class="placeholder">Select an MRI slice or click a sample button to run YOLO detection.</div>
+              <img id="det-img" style="display:none;" alt="Detection Output" />
+            </div>
+            <div class="img-frame">
+              <div class="img-frame-head">
+                <span>XAI Saliency Heatmap Overlay</span>
+                <span style="color:var(--amber);">Inferno Attention</span>
+              </div>
+              <div id="xai-placeholder" class="placeholder">Spatial saliency overlay highlighting regions driving predictions will appear here.</div>
+              <img id="xai-img" style="display:none;" alt="XAI Saliency Overlay" />
+            </div>
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric-box"><div class="label">Detections</div><div id="m-count" class="val">—</div></div>
+            <div class="metric-box"><div class="label">Top Class</div><div id="m-top" class="val">—</div></div>
+            <div class="metric-box"><div class="label">Top Confidence</div><div id="m-conf" class="val">—</div></div>
+            <div class="metric-box"><div class="label">Inference Time</div><div id="m-time" class="val">—</div></div>
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>#</th><th>Class</th><th>Confidence</th><th>Bounding Box [x1, y1, x2, y2]</th></tr>
+            </thead>
+            <tbody id="det-tbody">
+              <tr><td colspan="4" style="color:var(--muted); text-align:center;">No predictions run yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: THEORY & VISUAL DIAGRAMS -->
+    <section id="tab-theory" class="tab-panel">
+      <div class="theory-grid">
+        <div class="card theory-card">
+          <h2>End-to-End YOLO MRI Pipeline</h2>
+          <p>MRI slices pass through percentile normalization &amp; CLAHE contrast enhancement, enter a CSPDarknet/C3k2 Backbone + PAN-FPN Neck, and output bounding boxes with Grad-CAM/saliency explanations.</p>
+          <img src="/assets/01_yolo_mri_pipeline.jpg" alt="YOLO MRI Pipeline" />
+        </div>
+        <div class="card theory-card">
+          <h2>Clinical Tumor Classes</h2>
+          <p>Standard 4-class neuro-oncology taxonomy: infiltrative intra-axial Glioma, dural-based Meningioma, central sellar Pituitary Tumor, and No Tumor healthy controls.</p>
+          <img src="/assets/02_mri_tumor_classes.jpg" alt="MRI Tumor Classes" />
+        </div>
+        <div class="card theory-card">
+          <h2>YOLOv8 / YOLO11 Architecture Anatomy</h2>
+          <p>Multi-scale feature pyramid (`P3` 80×80 for small pituitary lesions, `P4` 40×40 for meningiomas, `P5` 20×20 for large gliomas) feeding anchor-free decoupled heads.</p>
+          <img src="/assets/03_yolo_architecture_anatomy.png" alt="Architecture Anatomy" />
+        </div>
+        <div class="card theory-card">
+          <h2>Localization Loss Math: IoU, CIoU &amp; DFL</h2>
+          <p>Complete-IoU solves vanishing gradients via center-distance and aspect-ratio penalties; Distribution Focal Loss models diffuse glioma edges as a probability distribution.</p>
+          <img src="/assets/04_iou_ciou_dfl_nms.png" alt="IoU CIoU DFL Math" />
+        </div>
+        <div class="card theory-card">
+          <h2>YOLO Evolution Timeline (2016–2026)</h2>
+          <p>From Redmon's single-shot YOLOv1 grid to YOLOv8, NMS-free YOLOv10, YOLO11 (`C3k2` + `C2PSA`), and 2024–2026 medical hybrids.</p>
+          <img src="/assets/05_yolo_evolution_timeline.png" alt="Evolution Timeline" />
+        </div>
+        <div class="card theory-card">
+          <h2>Clinical Metrics: Precision-Recall &amp; Confusion Matrix</h2>
+          <p>High Recall (Sensitivity) minimizes false-negative missed tumors during clinical screening triage.</p>
+          <img src="/assets/06_metrics_pr_confusion_matrix.png" alt="Evaluation Metrics" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RESEARCH PAPERS -->
+    <section id="tab-papers" class="tab-panel">
+      <div class="card">
+        <h2>Academic Research Foundations &amp; Repository Mapping</h2>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1rem;">Verified foundational computer vision, MRI benchmark, and 2024–2026 Brain Tumor YOLO papers mapped to modules in this codebase.</p>
+        <table>
+          <thead>
+            <tr><th>Paper / Study</th><th>Core Contribution</th><th>Implementation in Repository</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Redmon et al. (CVPR 2016) &amp; YOLOv3 (2018)</strong></td>
+              <td>Single-shot full-image detection &amp; 3-scale FPN feature predictions (`P3/P4/P5`)</td>
+              <td><code>src/inference.py</code>, <code>app/api.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>FPN (Lin et al., 2017), PANet (Liu et al., 2018), CSPNet (2020)</strong></td>
+              <td>Top-down + bottom-up multi-scale fusion with cross-stage partial gradient paths</td>
+              <td><code>src/train.py</code> (YOLOv8 / YOLO11 PAN-FPN)</td>
+            </tr>
+            <tr>
+              <td><strong>Complete-IoU (Zheng et al., AAAI 2020)</strong></td>
+              <td>Penalizes overlap, center distance, and aspect ratio for faster box convergence</td>
+              <td><code>box: 7.5</code> in <code>configs/train_yolov8_mri.yaml</code> &amp; <code>src/preprocessing.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>BraTS (Menze et al., IEEE TMI 2015) &amp; Figshare CE-MRI (Cheng, 2015)</strong></td>
+              <td>Multi-modal MRI standards &amp; 233-patient 3,064-slice tumor benchmark</td>
+              <td>CLAHE in <code>src/preprocessing.py</code> &amp; patient split in <code>src/dataset_utils.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>YOLO-NeuroBoost (Chen et al., Frontiers in Neurology 2024)</strong></td>
+              <td>Dynamic convolutions, CBAM attention &amp; Inner-GIoU for irregular MRI lesions</td>
+              <td>Attention-augmented training config</td>
+            </tr>
+            <tr>
+              <td><strong>Improved YOLOv8 with ViT + GhostConv + RT-DETR (Dulal &amp; Dulal, arXiv:2502.03746)</strong></td>
+              <td>Long-range hemisphere context via ViT &amp; NMS-free transformer head</td>
+              <td><code>docs/03_RESEARCH_PAPERS_AND_MAPPING.md</code></td>
+            </tr>
+            <tr>
+              <td><strong>Federated Learning with YOLOv11 (Monisha &amp; Rahman, arXiv:2503.04087)</strong></td>
+              <td>Multi-hospital collaborative MRI training without centralizing patient scans</td>
+              <td>Stateless <code>app/api.py</code> &amp; strict <code>.gitignore</code> exclusions</td>
+            </tr>
+            <tr>
+              <td><strong>CDCP-YOLO (Liu et al., JMIR Medical Informatics 2025/2026)</strong></td>
+              <td>Contrast preprocessing, dynamic `C3k2`, CPCA attention &amp; progressive pruning</td>
+              <td><code>src/preprocessing.py</code> + <code>yolo11</code> + <code>src/explainability.py</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let selectedFile = null;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function loadHealthAndSamples() {
+      const pill = document.getElementById('health-pill');
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        if (data.weights_loaded) {
+          pill.textContent = 'Model Ready (' + data.weights_path + ')';
+        } else {
+          pill.textContent = 'Weights Missing';
+          pill.style.color = 'var(--amber)';
+        }
+      } catch {
+        pill.textContent = 'API Offline';
+        pill.style.color = 'var(--rose)';
+      }
+
+      try {
+        const sRes = await fetch('/samples');
+        const sData = await sRes.json();
+        if (sData.samples && sData.samples.length > 0) {
+          const wrap = document.getElementById('samples-wrap');
+          const list = document.getElementById('sample-list');
+          wrap.style.display = 'block';
+          sData.samples.forEach(name => {
+            const btn = document.createElement('button');
+            btn.className = 'sample-btn';
+            btn.textContent = name;
+            btn.onclick = () => loadSample(name);
+            list.appendChild(btn);
+          });
+        }
+      } catch {}
+    }
+
+    async function loadSample(name) {
+      const resp = await fetch('/sample/' + encodeURIComponent(name));
+      const blob = await resp.blob();
+      selectedFile = new File([blob], name, { type: blob.type || 'image/jpeg' });
+      document.getElementById('file-label').textContent = 'Selected sample: ' + name;
+      document.getElementById('run-btn').disabled = false;
+      runDetection();
+    }
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    dropzone.onclick = () => fileInput.click();
+    dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('dragover'); };
+    dropzone.ondragleave = () => dropzone.classList.remove('dragover');
+    dropzone.ondrop = (e) => {
+      e.preventDefault(); dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+    };
+    fileInput.onchange = () => { if (fileInput.files.length) setFile(fileInput.files[0]); };
+
+    function setFile(file) {
+      selectedFile = file;
+      document.getElementById('file-label').textContent = 'Selected: ' + file.name;
+      document.getElementById('run-btn').disabled = false;
+    }
+
+    document.getElementById('conf-slider').oninput = (e) => {
+      document.getElementById('conf-val').textContent = parseFloat(e.target.value).toFixed(2);
+    };
+
+    document.getElementById('run-btn').onclick = runDetection;
+
+    async function runDetection() {
+      if (!selectedFile) return;
+      const btn = document.getElementById('run-btn');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing MRI...';
+
+      const conf = document.getElementById('conf-slider').value;
+      const clahe = document.getElementById('clahe-toggle').checked;
+      const form = new FormData();
+      form.append('file', selectedFile);
+
+      try {
+        const res = await fetch(`/predict_visual?conf=${conf}&use_clahe=${clahe}`, {
+          method: 'POST',
+          body: form,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Prediction failed');
+
+        document.getElementById('det-placeholder').style.display = 'none';
+        document.getElementById('xai-placeholder').style.display = 'none';
+        const detImg = document.getElementById('det-img');
+        const xaiImg = document.getElementById('xai-img');
+        detImg.src = 'data:image/png;base64,' + data.annotated_image_b64;
+        xaiImg.src = 'data:image/png;base64,' + data.xai_overlay_b64;
+        detImg.style.display = 'block';
+        xaiImg.style.display = 'block';
+        document.getElementById('preproc-tag').textContent = clahe ? 'CLAHE + 640×640' : 'Raw + 640×640';
+
+        const dets = data.detections || [];
+        document.getElementById('m-count').textContent = dets.length;
+        document.getElementById('m-time').textContent = data.inference_ms + ' ms';
+        if (dets.length > 0) {
+          document.getElementById('m-top').textContent = dets[0].class_name;
+          document.getElementById('m-conf').textContent = (dets[0].confidence * 100).toFixed(1) + '%';
+        } else {
+          document.getElementById('m-top').textContent = 'None';
+          document.getElementById('m-conf').textContent = '0%';
+        }
+
+        const tbody = document.getElementById('det-tbody');
+        if (dets.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted); text-align:center;">No detections above threshold. Try lowering confidence.</td></tr>';
+        } else {
+          tbody.innerHTML = dets.map((d, i) => {
+            const isPos = ['positive', 'glioma', 'meningioma', 'pituitary'].includes(d.class_name.toLowerCase());
+            const cls = isPos ? 'badge-pos' : 'badge-neg';
+            return `<tr>
+              <td>${i + 1}</td>
+              <td><span class="badge ${cls}">${d.class_name}</span></td>
+              <td><strong>${(d.confidence * 100).toFixed(1)}%</strong></td>
+              <td><code>[${d.bbox_xyxy.join(', ')}]</code></td>
+            </tr>`;
+          }).join('');
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analyze MRI Scan';
+      }
+    }
+
+    loadHealthAndSamples();
+  </script>
+</body>
+</html>
