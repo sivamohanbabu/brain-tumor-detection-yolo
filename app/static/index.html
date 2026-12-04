@@ -144,6 +144,29 @@
     .theory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.25rem; }
     .theory-card img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 0.75rem; }
     .theory-card p { font-size: 0.88rem; color: var(--muted); margin-top: 0.4rem; }
+    .vid-shell { display: flex; flex-direction: column; gap: 1rem; }
+    .vid-toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+    }
+    .vid-pill-group { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .vid-tumor-btn, .vid-chapter-btn, .vid-ctrl-btn {
+      background: rgba(15, 23, 42, 0.85); color: var(--muted); border: 1px solid var(--border);
+      padding: 0.45rem 0.85rem; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .vid-tumor-btn.active, .vid-chapter-btn.active, .vid-ctrl-btn:hover {
+      color: var(--cyan); border-color: var(--cyan); background: rgba(56, 189, 248, 0.14);
+    }
+    .vid-canvas-wrap {
+      background: #050811; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    }
+    #tumor-video-canvas { width: 100%; height: auto; display: block; }
+    .vid-player-bar {
+      display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
+      padding: 0.8rem 1rem; background: rgba(15, 23, 42, 0.9); border-top: 1px solid var(--border);
+    }
+    #vid-scrubber { flex: 1; min-width: 180px; accent-color: var(--cyan); }
+    .vid-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.55rem; }
   </style>
 </head>
 <body>
@@ -152,11 +175,12 @@
       <div class="brand-badge">BT</div>
       <div>
         <h1>Brain Tumor MRI Detection — YOLO + XAI Studio</h1>
-        <p>Single-Shot Localization, CLAHE Preprocessing &amp; Saliency Explainability</p>
+        <p>Interactive Video Explainer, Live Detection &amp; Saliency Explainability</p>
       </div>
     </div>
     <div class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('detect', this)">Live MRI Detection</button>
+      <button class="tab-btn active" onclick="switchTab('video', this)">🎬 Video Visualization</button>
+      <button class="tab-btn" onclick="switchTab('detect', this)">Live MRI Detection</button>
       <button class="tab-btn" onclick="switchTab('theory', this)">Theory &amp; Visual Diagrams</button>
       <button class="tab-btn" onclick="switchTab('papers', this)">Research Papers</button>
     </div>
@@ -164,8 +188,50 @@
   </header>
 
   <main>
+    <!-- TAB 0: INTERACTIVE VIDEO VISUALIZATION -->
+    <section id="tab-video" class="tab-panel active">
+      <div class="card vid-shell">
+        <div class="vid-toolbar">
+          <div>
+            <h2 style="margin-bottom:0.2rem;">🎬 How Brain Tumors Grow &amp; How YOLO Detects Them (Interactive Video)</h2>
+            <p style="font-size:0.85rem; color:var(--muted);">Switch tumor biology, scrub any chapter, toggle voice narration, or record/download as a WebM video.</p>
+          </div>
+          <div class="vid-pill-group">
+            <button class="vid-tumor-btn active" data-tumor="glioma">Glioma (Intra-Axial)</button>
+            <button class="vid-tumor-btn" data-tumor="meningioma">Meningioma (Dural)</button>
+            <button class="vid-tumor-btn" data-tumor="pituitary">Pituitary (Skull Base)</button>
+          </div>
+        </div>
+
+        <div class="vid-canvas-wrap">
+          <canvas id="tumor-video-canvas" width="1120" height="560"></canvas>
+          <div class="vid-player-bar">
+            <button id="vid-play-btn" class="vid-ctrl-btn">⏸ Pause</button>
+            <span id="vid-time" style="font-family:monospace; font-size:0.85rem; color:var(--cyan);">0:00 / 0:50</span>
+            <input id="vid-scrubber" type="range" min="0" max="49.9" step="0.1" value="0" />
+            <select id="vid-speed" class="vid-ctrl-btn" style="padding:0.4rem 0.6rem;">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1.0×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2.0×</option>
+            </select>
+            <button id="vid-narr-btn" class="vid-ctrl-btn">🔇 Voice Off</button>
+            <button id="vid-export-btn" class="vid-ctrl-btn">⬇ Record &amp; Save (.webm)</button>
+          </div>
+        </div>
+
+        <div class="vid-chapters">
+          <button class="vid-chapter-btn active">Ch 1: Tumor Biology &amp; Growth</button>
+          <button class="vid-chapter-btn">Ch 2: MRI Sequences (T1/T1ce/FLAIR)</button>
+          <button class="vid-chapter-btn">Ch 3: CLAHE &amp; PAN-FPN Pyramid</button>
+          <button class="vid-chapter-btn">Ch 4: Anchor-Free CIoU &amp; DFL</button>
+          <button class="vid-chapter-btn">Ch 5: NMS &amp; XAI Saliency</button>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 1: LIVE DETECTION -->
-    <section id="tab-detect" class="tab-panel active">
+    <section id="tab-detect" class="tab-panel">
       <div class="grid-2">
         <div class="card">
           <h2>1. Upload Brain MRI Slice</h2>
@@ -475,6 +541,10 @@
     }
 
     loadHealthAndSamples();
+  </script>
+  <script src="/static/video_visualizer.js"></script>
+  <script>
+    if (window.initTumorVideoVisualizer) window.initTumorVideoVisualizer();
   </script>
 </body>
 </html>

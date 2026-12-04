@@ -37,6 +37,8 @@ SAMPLE_DIR = Path(
 
 if DOCS_IMAGES_DIR.exists():
     app.mount("/assets", StaticFiles(directory=str(DOCS_IMAGES_DIR)), name="assets")
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 def _encode_png_b64(rgb_array: np.ndarray) -> str:
