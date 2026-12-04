@@ -39,9 +39,10 @@ def overlay_heatmap(
     alpha: float = 0.42,
 ) -> np.ndarray:
     """Blend a [0, 1] saliency heatmap onto an RGB MRI slice using a thermal colormap."""
-    import matplotlib.cm as cm
+    import matplotlib
 
-    colored = (cm.get_cmap("inferno")(np.clip(heatmap, 0.0, 1.0))[..., :3] * 255.0).astype(np.float32)
+    cmap = matplotlib.colormaps["inferno"]
+    colored = (cmap(np.clip(heatmap, 0.0, 1.0))[..., :3] * 255.0).astype(np.float32)
     base = rgb_image.astype(np.float32)
     blended = (1.0 - alpha) * base + alpha * colored
     return np.clip(blended, 0, 255).astype(np.uint8)

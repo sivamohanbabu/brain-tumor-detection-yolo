@@ -9,7 +9,7 @@ import numpy as np
 
 from src.dataset_utils import SliceRecord, split_by_patient, validate_yolo_label_lines
 from src.evaluate import compute_clinical_summary
-from src.explainability import generate_box_attention_map
+from src.explainability import generate_box_attention_map, overlay_heatmap
 from src.preprocessing import (
     compute_ciou,
     compute_iou,
@@ -93,6 +93,11 @@ class TestBrainTumorYOLO(unittest.TestCase):
         self.assertEqual(heatmap.shape, (128, 128))
         self.assertGreaterEqual(float(heatmap.min()), 0.0)
         self.assertLessEqual(float(heatmap.max()), 1.0)
+
+        rgb = np.zeros((128, 128, 3), dtype=np.uint8)
+        blended = overlay_heatmap(rgb, heatmap)
+        self.assertEqual(blended.shape, (128, 128, 3))
+        self.assertEqual(blended.dtype, np.uint8)
 
 
 if __name__ == "__main__":
