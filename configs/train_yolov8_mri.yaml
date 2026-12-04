@@ -1,0 +1,32 @@
+# MRI-Tuned YOLO Training Hyperparameters
+# Refer to docs/04_PREPROCESSING_AUGMENTATION_XAI.md for rationale behind each setting.
+
+model: yolo11s.pt               # Options: yolov8n.pt, yolov8s.pt, yolo11n.pt, yolo11s.pt
+data: configs/brain_tumor.yaml
+epochs: 100
+patience: 20                    # Early stopping if validation mAP plateaus
+imgsz: 640
+batch: 16
+optimizer: AdamW
+lr0: 0.001
+lrf: 0.01
+weight_decay: 0.0005
+cos_lr: true
+
+# Loss weights
+box: 7.5                        # CIoU + DFL box regression gain
+cls: 0.5                        # Binary Cross-Entropy classification gain
+dfl: 1.5                        # Distribution Focal Loss for ambiguous MRI tumor edges
+
+# MRI-Safe Augmentations (preserve anatomical grayscale fidelity)
+hsv_h: 0.0                      # Disabled: MRI is grayscale (hue shift is meaningless)
+hsv_s: 0.0                      # Disabled: saturation jitter not applicable
+hsv_v: 0.15                     # Mild brightness/contrast variance across MRI scanners
+degrees: 15.0                   # Mild axial head tilt simulation
+translate: 0.08
+scale: 0.15
+fliplr: 0.5                     # Left-right hemisphere symmetry
+flipud: 0.0                     # Disabled: anterior-posterior inversion violates brain anatomy
+mosaic: 0.5                     # Reduced mosaic probability; disabled in final 10 epochs
+close_mosaic: 10
+mixup: 0.0                      # Disabled to avoid ghosting overlapping lesions

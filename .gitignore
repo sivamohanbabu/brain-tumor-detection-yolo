@@ -1,0 +1,32 @@
+# Python & PyTorch
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Model weights & training runs
+runs/
+weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.mlmodel
+
+# Datasets & medical scans (keep raw patient data out of git!)
+data/
+datasets/
+*.dcm
+*.nii
+*.nii.gz
+*.mat
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

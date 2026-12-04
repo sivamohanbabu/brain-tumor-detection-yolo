@@ -1,0 +1,26 @@
+# Core Deep Learning & YOLO
+ultralytics>=8.3.0
+torch>=2.2.0
+torchvision>=0.17.0
+
+# Medical Imaging & Computer Vision
+opencv-python>=4.9.0
+numpy>=1.26.0
+Pillow>=10.2.0
+pydicom>=2.4.4
+nibabel>=5.2.0
+albumentations>=1.4.0
+
+# Evaluation, Explainability & Visualization
+scikit-learn>=1.4.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# API Serving
+fastapi>=0.110.0
+uvicorn>=0.28.0
+python-multipart>=0.0.9
+
+# Testing
+pytest>=8.0.0
+PyYAML>=6.0.1

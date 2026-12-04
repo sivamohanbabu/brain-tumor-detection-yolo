@@ -1,0 +1,17 @@
+# Ultralytics YOLO Dataset Configuration for Brain Tumor MRI Detection
+# Compatible with Figshare CE-MRI (Cheng, 2015), Kaggle Brain Tumor MRI, and 2D BraTS slices.
+
+path: ./data/brain_tumor_yolo  # Dataset root directory
+train: images/train
+val: images/val
+test: images/test
+
+# Number of classes
+nc: 4
+
+# Class names (0-indexed)
+names:
+  0: glioma
+  1: meningioma
+  2: pituitary
+  3: no_tumor
