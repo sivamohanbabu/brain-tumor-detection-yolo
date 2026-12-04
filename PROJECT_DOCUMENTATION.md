@@ -25,7 +25,27 @@ The system detects four output classes:
 This application is clinical decision support only. It does not replace a diagnosis
 from a qualified radiologist.
 
-## 2. System Architecture
+## 2. Visual Code Map
+
+![Visual explanation of project modules and data flow](docs/images/code_flow_overview.png)
+
+The diagram follows each inference entry point into shared preprocessing and YOLO,
+then shows how predictions reach the API, frontend, CLI, and explainability helpers.
+The lower lane summarizes the separate dataset, training, and evaluation workflow.
+
+### Demonstration Inference
+
+![Demo image and actual checkpoint inference output](docs/images/demo_inference.png)
+
+The demo used `runs/demo_overlay.png` with `weights/best.pt`, confidence `0.25`,
+and IoU `0.45`. The checkpoint returned two detections named `negative` (class ID 0),
+with confidence scores `0.4129` and `0.2948`. This does **not** match the four tumor
+classes declared in `configs/brain_tumor.yaml`. The demo input is an existing
+visualization overlay, not a raw clinical MRI. The result is included to demonstrate
+the code path, not to validate tumor diagnosis. Use model weights trained for the
+intended class mapping before interpreting medical images.
+
+## 3. System Architecture
 
 ```text
 MRI image
@@ -51,7 +71,7 @@ Detection table and XAI attention overlay
 The application is stateless: an uploaded image is processed for the current
 prediction and is not stored in a database or server-side image repository.
 
-## 3. Repository Components
+## 4. Repository Components
 
 | Path | Purpose |
 | --- | --- |
@@ -68,9 +88,9 @@ prediction and is not stored in a database or server-side image repository.
 | `weights/best.pt` | Trained model weights used by the API and frontend |
 | `tests/test_preprocessing_and_labels.py` | Unit tests for core project behavior |
 
-## 4. Code Explanation
+## 5. Code Explanation
 
-### 4.1 MRI Preprocessing
+### 5.1 MRI Preprocessing
 
 The preprocessing implementation is in
 [`src/preprocessing.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/src/preprocessing.py).
@@ -150,7 +170,7 @@ Extends IoU with:
 
 This provides a more informative similarity metric for training and evaluation.
 
-### 4.2 Dataset and Annotation Handling
+### 5.2 Dataset and Annotation Handling
 
 The implementation is in
 [`src/dataset_utils.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/src/dataset_utils.py).
@@ -192,7 +212,7 @@ The function reports:
 - Bounding coordinates outside the 0-1 range
 - Invalid box width or height
 
-### 4.3 Training
+### 5.3 Training
 
 The entry point is
 [`src/train.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/src/train.py).
@@ -221,7 +241,7 @@ Important safeguards include:
 
 These settings preserve medically meaningful anatomy and grayscale information.
 
-### 4.4 Evaluation
+### 5.4 Evaluation
 
 The implementation is in
 [`src/evaluate.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/src/evaluate.py).
@@ -251,7 +271,7 @@ Loads model weights and runs the Ultralytics validation API. It prints:
 - Mean precision
 - Mean recall
 
-### 4.5 Inference
+### 5.5 Inference
 
 The CLI implementation is in
 [`src/inference.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/src/inference.py).
@@ -277,7 +297,7 @@ confidence
 bbox_xyxy
 ```
 
-### 4.6 Explainability
+### 5.6 Explainability
 
 The implementation is in
 [`src/explainability.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/src/explainability.py).
@@ -295,7 +315,7 @@ described as a lightweight box-attention visualization rather than Grad-CAM.
 Blends the generated attention map with the MRI image using an inferno thermal
 colormap.
 
-### 4.7 FastAPI Backend
+### 5.7 FastAPI Backend
 
 The implementation is in
 [`app/api.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/app/api.py).
@@ -336,7 +356,7 @@ Example prediction response:
 }
 ```
 
-### 4.8 Streamlit Frontend
+### 5.8 Streamlit Frontend
 
 The implementation is in
 [`app/frontend.py`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/app/frontend.py).
@@ -357,7 +377,7 @@ The frontend provides:
 The model is cached with `st.cache_resource` so it is loaded only once for the
 server process unless the weights path changes.
 
-## 5. Dataset Configuration
+## 6. Dataset Configuration
 
 [`configs/brain_tumor.yaml`](/C:/Users/krish/Downloads/BrainTumor%20detect%20with%20Yolo/configs/brain_tumor.yaml)
 defines the YOLO dataset layout:
@@ -377,7 +397,7 @@ data/brain_tumor_yolo/
 The image and label filenames must correspond. YOLO labels must contain normalized
 `xc`, `yc`, `width`, and `height` values.
 
-## 6. Execution Guide
+## 7. Execution Guide
 
 ### Install dependencies
 
@@ -433,7 +453,7 @@ python -m src.evaluate --weights weights/best.pt --split test
 python -m src.inference --weights weights/best.pt --image sample_mri.png --save-overlay overlay.png
 ```
 
-## 7. Test Coverage
+## 8. Test Coverage
 
 The unit test file covers:
 
@@ -446,7 +466,7 @@ The unit test file covers:
 - YOLO annotation validation
 - Precision, recall, and saliency map behavior
 
-## 8. Class Summary
+## 9. Class Summary
 
 The application output uses these medical classes:
 

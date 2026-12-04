@@ -2,9 +2,29 @@
 
 ![End-to-End Brain Tumor Detection Pipeline with YOLO](docs/images/01_yolo_mri_pipeline.jpg)
 
-A complete, educational, and modular repository covering **Brain Tumor Detection from MRI Scans using YOLO (YOLOv8 / YOLO11)**—combining deep theoretical foundations, visual architectural diagrams, verified academic research citations (2015–2026), MRI-safe preprocessing, patient-level splitting, explainable AI overlays, and FastAPI inference serving.
+A complete, educational, and modular repository covering **Brain Tumor Detection from MRI Scans using YOLO (YOLOv8 / YOLO11)**—combining deep theoretical foundations, visual architectural diagrams, verified academic research citations (2015–2026), MRI-safe preprocessing, patient-level splitting, explainable AI overlays, FastAPI inference serving, and a Streamlit frontend.
 
 ---
+
+## App Demo: Test Image and Inference
+
+The figure below shows an inference run using the repository's existing demo overlay
+image with `weights/best.pt`, confidence `0.25`, and IoU `0.45`.
+
+![Demo MRI input and YOLO inference output](docs/images/demo_inference.png)
+
+**Important:** this checkpoint returned two detections labelled `negative` (class 0,
+confidence 0.4129 and 0.2948). That label does not match the four tumor classes in
+`configs/brain_tumor.yaml`; the image is an existing visualization, not a raw clinical
+MRI. Use a checkpoint trained for the configured tumor classes and have all results
+reviewed by a qualified radiologist.
+
+## Code Flow at a Glance
+
+![Visual explanation of project modules and data flow](docs/images/code_flow_overview.png)
+
+For detailed explanations of each module and function, see
+[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md).
 
 ## 1. Visual Overview: Clinical Classes & Pipeline
 
