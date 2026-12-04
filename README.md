@@ -135,4 +135,18 @@ python -m src.inference --weights runs/brain_tumor/mri_yolo11s/weights/best.pt -
 uvicorn app.api:app --host 0.0.0.0 --port 8000
 ```
 
+### Launch the Streamlit Frontend
+```bash
+python -m streamlit run app/frontend.py
+```
+
+The frontend is available at `http://localhost:8501`. It supports MRI image upload,
+CLAHE preprocessing, confidence and IoU controls, YOLO detections, XAI overlays,
+and annotated result downloads.
+
+## Complete Project Documentation
+
+See [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) for the complete project summary,
+system architecture, class explanations, module documentation, and code walkthrough.
+
 > **Clinical Disclaimer:** This repository is intended for educational and research decision-support workflows only. Automated predictions must always be verified by a qualified radiologist.
